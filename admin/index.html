@@ -255,7 +255,7 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
 <div class="modal-bg" id="extras-modal" style="display:none">
   <div class="modal-box" style="max-width:540px">
     <h2 style="color:#5B9BD5">⚙️ Opciones adicionales</h2>
-    <p style="margin-bottom:18px">Las dos cosas de acá abajo le llegan a <strong style="color:#fff">toda la gente que tiene la app</strong>, no solo a vos.</p>
+    <p style="margin-bottom:18px">Las cosas de acá abajo le llegan a <strong style="color:#fff">toda la gente que tiene la app</strong>, no solo a vos.</p>
 
     <button onclick="closeExtras();openPush()"
       style="display:block;width:100%;text-align:left;background:#1a0a02;border:1.5px solid rgba(39,174,96,.45);border-radius:10px;padding:14px 16px;margin-bottom:12px;cursor:pointer;font-family:inherit">
@@ -267,6 +267,12 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
       style="display:block;width:100%;text-align:left;background:#1a0a02;border:1.5px solid rgba(142,68,173,.5);border-radius:10px;padding:14px 16px;margin-bottom:12px;cursor:pointer;font-family:inherit">
       <div style="color:#B06FD4;font-weight:800;font-size:16px;margin-bottom:5px">📊 Encuestas</div>
       <div style="color:#f0e0d0;font-size:13px;line-height:1.5">Les aparece al abrir la app, una sola vez. Es anónima y la podés pausar o borrar cuando quieras.</div>
+    </button>
+
+    <button onclick="closeExtras();openAnuncio()"
+      style="display:block;width:100%;text-align:left;background:#1a0a02;border:1.5px solid rgba(212,165,116,.55);border-radius:10px;padding:14px 16px;margin-bottom:12px;cursor:pointer;font-family:inherit">
+      <div style="color:#D4A574;font-weight:800;font-size:16px;margin-bottom:5px">🖼 Anuncio del inicio</div>
+      <div style="color:#f0e0d0;font-size:13px;line-height:1.5">Una imagen horizontal en el inicio de la app, debajo de los botones. La podés cambiar o quitar cuando quieras.</div>
     </button>
 
 
@@ -436,6 +442,40 @@ body{font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;background:
     <div class="modal-actions">
       <button class="btn btn-cancel btn" onclick="closePush()">Cancelar</button>
       <button class="btn btn" style="background:#27AE60;color:#fff" onclick="doPush()" id="push-btn">Mandar a todos</button>
+    </div>
+  </div>
+</div>
+
+<!-- ANUNCIO DEL INICIO MODAL -->
+<div class="modal-bg" id="anuncio-modal" style="display:none">
+  <div class="modal-box" style="max-width:560px">
+    <h2 style="color:#D4A574">🖼 Anuncio del inicio</h2>
+    <div style="background:rgba(212,132,62,.1);border-left:3px solid #D4A574;border-radius:6px;padding:10px 13px;margin-bottom:16px;color:#f0e0d0;font-size:13px;line-height:1.55">
+      Una imagen horizontal (tipo publicidad) que aparece en el inicio de la app, en el hueco entre los botones y el pie. La ve toda la gente con la app <strong style="color:#fff">1.8.4 o más nueva</strong>; puede tardar hasta 10 minutos en aparecer (o en irse, al quitarlo). Medida recomendada: <strong style="color:#fff">1200 × 400</strong> (tres veces más ancha que alta).
+    </div>
+
+    <label style="display:block;color:#D4A574;font-size:13px;font-weight:700;margin-bottom:5px">Publicado ahora</label>
+    <div id="anuncio-actual" style="margin-bottom:16px;color:#9C8775;font-size:13px">Cargando...</div>
+
+    <label style="display:block;color:#D4A574;font-size:13px;font-weight:700;margin-bottom:5px">Imagen nueva</label>
+    <input type="file" id="anuncio-archivo" accept="image/png,image/jpeg,image/webp" onchange="elegirAnuncio(this)"
+      style="display:block;width:100%;margin-bottom:10px;color:#f0e0d0;font-size:13px">
+    <div id="anuncio-vista" style="display:none;margin-bottom:14px">
+      <div style="background:#2a1608;border-radius:14px;padding:14px 22px">
+        <img id="anuncio-img" alt="Así se va a ver" style="display:block;width:100%;border-radius:12px">
+      </div>
+      <div id="anuncio-datos" style="color:#9C8775;font-size:12px;margin-top:6px"></div>
+    </div>
+    <div id="anuncio-error" style="display:none;color:#ff6b6b;font-size:13px;margin-bottom:12px"></div>
+
+    <label style="display:block;color:#D4A574;font-size:13px;font-weight:700;margin-bottom:5px">Enlace al tocarlo (opcional)</label>
+    <input id="anuncio-enlace" placeholder="https://..." autocomplete="off"
+      style="padding:10px 13px;border-radius:8px;border:1.5px solid rgba(204,0,0,.25);background:#1a0a02;color:#f0e0d0;font-size:14px;outline:none;width:100%;margin-bottom:16px">
+
+    <div class="modal-actions">
+      <button class="btn btn-del-s btn" onclick="quitarAnuncio()" id="anuncio-quitar" style="display:none;margin-right:auto">Quitar anuncio</button>
+      <button class="btn btn-cancel btn" onclick="closeAnuncio()">Cerrar</button>
+      <button class="btn btn-publish btn" onclick="publicarAnuncio()" id="anuncio-publicar" disabled style="opacity:.5">Publicar anuncio</button>
     </div>
   </div>
 </div>
@@ -1100,6 +1140,161 @@ let pushSong = null;
 function openExtras()  { document.getElementById('extras-modal').style.display = 'flex'; }
 function closeExtras() { document.getElementById('extras-modal').style.display = 'none'; }
 
+
+// ── ANUNCIO DEL INICIO ─────────────────────────────────────────────────────────
+// Viaja como un archivo más de songs/ (es lo único que la función del servidor
+// deja escribir), con un nombre que no puede ser el de una canción y que no va
+// al índice. La app 1.8.4+ lo lee; las anteriores lo ignoran.
+const ANUNCIO_SLUG = '_anuncio';
+let anuncioNuevo = null;   // { imagen (data URL), ancho, alto }
+
+function openAnuncio() {
+  anuncioNuevo = null;
+  document.getElementById('anuncio-archivo').value = '';
+  document.getElementById('anuncio-vista').style.display = 'none';
+  document.getElementById('anuncio-error').style.display = 'none';
+  document.getElementById('anuncio-enlace').value = '';
+  botonAnuncio();
+  document.getElementById('anuncio-modal').style.display = 'flex';
+  cargarAnuncio();
+}
+function closeAnuncio() { document.getElementById('anuncio-modal').style.display = 'none'; }
+
+function botonAnuncio() {
+  const b = document.getElementById('anuncio-publicar');
+  b.disabled = !anuncioNuevo;
+  b.style.opacity = anuncioNuevo ? '1' : '.5';
+}
+
+function errorAnuncio(msg) {
+  const el = document.getElementById('anuncio-error');
+  el.textContent = msg || '';
+  el.style.display = msg ? 'block' : 'none';
+}
+
+async function cargarAnuncio() {
+  const cont = document.getElementById('anuncio-actual');
+  const quitar = document.getElementById('anuncio-quitar');
+  cont.textContent = 'Cargando...';
+  quitar.style.display = 'none';
+  try {
+    const r = await fetch(RAW + '/songs/' + ANUNCIO_SLUG + '.html?t=' + Date.now(), { cache: 'no-store' });
+    let a = null;
+    if (r.ok) { try { a = JSON.parse(await r.text()); } catch (_) {} }
+    if (!a || a.activo !== true || typeof a.imagen !== 'string' || !a.imagen.startsWith('data:image/')) {
+      cont.textContent = 'No hay ningún anuncio publicado: el inicio de la app se ve como siempre.';
+      return;
+    }
+    cont.textContent = '';
+    const img = document.createElement('img');
+    img.src = a.imagen;
+    img.alt = 'Anuncio publicado';
+    img.style.cssText = 'display:block;width:100%;border-radius:12px;margin-bottom:6px';
+    cont.appendChild(img);
+    const pie = document.createElement('div');
+    pie.textContent = (a.ancho && a.alto ? a.ancho + ' × ' + a.alto : '') + (a.enlace ? '  ·  lleva a ' + a.enlace : '  ·  sin enlace');
+    cont.appendChild(pie);
+    quitar.style.display = '';
+    if (a.enlace && !document.getElementById('anuncio-enlace').value) document.getElementById('anuncio-enlace').value = a.enlace;
+  } catch (e) {
+    cont.textContent = 'No se pudo consultar (' + e.message + ').';
+  }
+}
+
+function elegirAnuncio(input) {
+  anuncioNuevo = null;
+  errorAnuncio('');
+  document.getElementById('anuncio-vista').style.display = 'none';
+  botonAnuncio();
+  const f = input.files && input.files[0];
+  if (!f) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { errorAnuncio('Tiene que ser una imagen JPG, PNG o WebP.'); return; }
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onerror = () => { URL.revokeObjectURL(url); errorAnuncio('No se pudo abrir esa imagen.'); };
+  img.onload = () => {
+    URL.revokeObjectURL(url);
+    const w0 = img.naturalWidth, h0 = img.naturalHeight;
+    if (!w0 || !h0) { errorAnuncio('No se pudo abrir esa imagen.'); return; }
+    if (w0 / h0 < 1.5) { errorAnuncio('Tiene que ser horizontal: por lo menos una vez y media más ancha que alta (ideal 1200 × 400). Esta es de ' + w0 + ' × ' + h0 + '.'); return; }
+    if (w0 / h0 > 8) { errorAnuncio('Es demasiado finita (más de 8 veces más ancha que alta). Ideal: 1200 × 400.'); return; }
+    // Se achica a 1200 de ancho como mucho (sobra para cualquier celular) y se
+    // guarda liviana: la bajan todos los que tienen la app.
+    let dato = '', w = 0, h = 0;
+    for (const [ancho, calidad] of [[1200, .86], [1000, .8], [800, .74]]) {
+      w = Math.min(w0, ancho); h = Math.round(h0 * w / w0);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const g = c.getContext('2d');
+      const png = f.type === 'image/png';
+      if (!png) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(img, 0, 0, w, h);
+      // Un PNG (logo, transparencias) se deja en PNG si queda liviano.
+      dato = png ? c.toDataURL('image/png') : '';
+      if (!dato || dato.length > 500000) {
+        if (png) { g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
+        dato = c.toDataURL('image/jpeg', calidad);
+      }
+      if (dato.length <= 500000) break;
+    }
+    if (dato.length > 900000) { errorAnuncio('La imagen queda demasiado pesada. Probá con una más simple.'); return; }
+    anuncioNuevo = { imagen: dato, ancho: w, alto: h };
+    document.getElementById('anuncio-img').src = dato;
+    document.getElementById('anuncio-datos').textContent =
+      'Así se va a ver · ' + w + ' × ' + h + ' · ' + Math.round(dato.length * .75 / 1024) + ' KB' +
+      (Math.abs(w / h - 3) > .6 ? ' · no es 3 a 1: en la app va a ocupar ' + (w / h > 3 ? 'menos' : 'más') + ' alto' : '');
+    document.getElementById('anuncio-vista').style.display = 'block';
+    botonAnuncio();
+  };
+  img.src = url;
+}
+
+function enlaceAnuncio() {
+  const t = document.getElementById('anuncio-enlace').value.trim();
+  if (!t) return '';
+  let u;
+  try { u = new URL(t); } catch (_) { return null; }
+  return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : null;
+}
+
+async function publicarAnuncio() {
+  if (!anuncioNuevo) return;
+  const enlace = enlaceAnuncio();
+  if (enlace === null) { errorAnuncio('El enlace tiene que empezar con https://'); return; }
+  errorAnuncio('');
+  const b = document.getElementById('anuncio-publicar');
+  b.disabled = true; b.textContent = 'Publicando...';
+  try {
+    const contenido = JSON.stringify({ v: 1, activo: true, ancho: anuncioNuevo.ancho, alto: anuncioNuevo.alto,
+      enlace: enlace || undefined, fecha: new Date().toISOString(), imagen: anuncioNuevo.imagen });
+    await callEdge({ action: 'edit_song', slug: ANUNCIO_SLUG, content: contenido });
+    toast('Anuncio publicado. En unos 10 minutos aparece en la app.');
+    closeAnuncio();
+  } catch (e) {
+    errorAnuncio('No se pudo publicar: ' + e.message);
+  } finally {
+    b.textContent = 'Publicar anuncio';
+    botonAnuncio();
+  }
+}
+
+async function quitarAnuncio() {
+  if (!confirm('¿Quitar el anuncio del inicio? La app vuelve a verse como siempre.')) return;
+  const b = document.getElementById('anuncio-quitar');
+  b.disabled = true;
+  try {
+    // No se borra el archivo: queda "apagado", así la app se entera enseguida.
+    await callEdge({ action: 'edit_song', slug: ANUNCIO_SLUG,
+      content: JSON.stringify({ v: 1, activo: false, fecha: new Date().toISOString() }) });
+    toast('Anuncio quitado. En unos 10 minutos deja de verse.');
+    closeAnuncio();
+  } catch (e) {
+    errorAnuncio('No se pudo quitar: ' + e.message);
+  } finally {
+    b.disabled = false;
+  }
+}
 
 function openPush() {
   pushSong = null;
