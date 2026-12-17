@@ -13,6 +13,7 @@
 # Archivos de estado (no tocar a mano salvo para corregir):
 #   .github/play-version.txt    última versión que ya se avisó
 #   .github/play-detectada.txt  versión nueva vista y cuándo (espera las 2 h)
+#   .github/aviso-texto.txt     opcional: texto propio para el próximo aviso (una línea; se borra al mandarlo)
 name: Aviso de versión nueva en Google Play
 
 on:
@@ -58,7 +59,7 @@ jobs:
             # De a uno: si uno no existe (por ejemplo, detectada ya borrada), el
             # otro se agrega igual. Antes un solo "git add" con los dos fallaba
             # entero y no se guardaba la versión avisada.
-            for f in .github/play-version.txt .github/play-detectada.txt; do git add -A -- "$f" 2>/dev/null || true; done
+            for f in .github/play-version.txt .github/play-detectada.txt .github/aviso-texto.txt; do git add -A -- "$f" 2>/dev/null || true; done
             git commit -m "$1" && { git pull -q --rebase --autostash origin main || true; git push; }
           }
 
@@ -111,10 +112,18 @@ jobs:
           if [ "$PROBAR" = "true" ]; then echo "PRUEBA: ahora mandaría el aviso de la $nueva."; exit 0; fi
           [ -n "${ADMIN_PASSWORD:-}" ] || { echo "Falta el secreto ADMIN_PASSWORD."; exit 1; }
 
-          cuerpo=$(jq -n --arg p "$ADMIN_PASSWORD" '{
+          # Texto propio para UN aviso: .github/aviso-texto.txt (una sola línea).
+          # Se usa esa vez y se borra; sin el archivo va el texto de siempre.
+          texto="Ya está disponible la nueva versión. Tocá para actualizar."
+          if [ -s .github/aviso-texto.txt ]; then
+            propio=$(head -n 1 .github/aviso-texto.txt | tr -d '\r')
+            [ -n "$propio" ] && texto=$propio
+          fi
+          echo "Texto del aviso: $texto"
+          cuerpo=$(jq -n --arg p "$ADMIN_PASSWORD" --arg b "$texto" '{
             password: $p,
             title: "🎸 Nueva versión de Ale Guitarra",
-            body: "Ya está disponible la nueva versión. Tocá para actualizar.",
+            body: $b,
             type: "home"
           }')
           codigo=$(curl -s -o respuesta.txt -w '%{http_code}' --max-time 60 -X POST \
@@ -125,7 +134,7 @@ jobs:
           [ "$codigo" = "200" ] || { echo "No se pudo mandar: se reintenta en la próxima vuelta."; exit 1; }
 
           echo "$nueva" > .github/play-version.txt
-          rm -f .github/play-detectada.txt
+          rm -f .github/play-detectada.txt .github/aviso-texto.txt
           git rm -q --cached .github/play-detectada.txt 2>/dev/null || true
           guardar "Aviso enviado: versión $nueva en Google Play"
 
